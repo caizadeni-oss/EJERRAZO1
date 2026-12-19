@@ -1,0 +1,603 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Preuniversitario Hawking | Profe Denny - Simulador de Razones</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Fuente Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        hawking: {
+                            navy: '#1E2D52',
+                            navyDark: '#131D36',
+                            red: '#D81B2A',
+                            redDark: '#B0121F',
+                            yellow: '#FFC107',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f4f6f9;
+        }
+        /* Fondo fijo con la imagen del usuario como marca de agua elegante */
+        .bg-watermark {
+            position: fixed;
+            inset: 0;
+            z-index: -2;
+            background-image: url('image_b0e38d.png');
+            background-position: center;
+            background-repeat: no-repeat;
+            background-size: 75%;
+            opacity: 0.12;
+            pointer-events: none;
+        }
+        /* Patrón de fondo complementario en caso de que la ruta local cambie */
+        .bg-fallback-pattern {
+            position: fixed;
+            inset: 0;
+            z-index: -3;
+            background: radial-gradient(circle at top right, rgba(216, 27, 42, 0.06), transparent 45%),
+                        radial-gradient(circle at bottom left, rgba(30, 45, 82, 0.08), transparent 45%),
+                        #f8fafc;
+            pointer-events: none;
+        }
+        .glass-card {
+            background: rgba(255, 255, 255, 0.92);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-in {
+            animation: fadeIn 0.35s ease-out forwards;
+        }
+    </style>
+</head>
+<body class="min-h-screen text-slate-800 flex flex-col justify-between relative overflow-x-hidden">
+
+    <!-- Fondos globales -->
+    <div class="bg-fallback-pattern"></div>
+    <div class="bg-watermark"></div>
+
+    <!-- Barra de navegación superior -->
+    <header class="w-full bg-hawking-navy text-white shadow-lg sticky top-0 z-30 border-b-4 border-hawking-red">
+        <div class="max-w-5xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <!-- Logo SVG fiel al búho y libro de Preuniversitario Hawking -->
+                <div class="bg-white rounded-xl p-1.5 shadow-md flex items-center justify-center">
+                    <svg class="w-10 h-10" viewBox="0 0 120 110" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <!-- Orejas y cabeza -->
+                        <path d="M22 18C32 24 44 27 60 27C76 27 88 24 98 18C94 26 88 30 82 32C93 38 100 50 100 64H20C20 50 27 38 38 32C32 30 26 26 22 18Z" fill="#1E2D52"/>
+                        <!-- Ojos -->
+                        <circle cx="43" cy="50" r="15" fill="white"/>
+                        <circle cx="77" cy="50" r="15" fill="white"/>
+                        <!-- Pupilas -->
+                        <circle cx="46" cy="51" r="7" fill="#0B0F19"/>
+                        <circle cx="74" cy="51" r="7" fill="#0B0F19"/>
+                        <!-- Pico -->
+                        <path d="M60 55L66 64L60 73L54 64L60 55Z" fill="#FFC107"/>
+                        <!-- Libro abierto rojo -->
+                        <path d="M10 66L58 76V102L10 88V66Z" fill="#D81B2A"/>
+                        <path d="M110 66L62 76V102L110 88V66Z" fill="#D81B2A"/>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="font-extrabold text-lg sm:text-xl leading-tight tracking-wide">
+                        PREUNIVERSITARIO <span class="text-hawking-yellow">HAWKING</span>
+                    </h1>
+                    <p class="text-xs sm:text-sm text-slate-200 font-medium">
+                        Docente: <span class="font-bold text-white">Profe Denny</span> • Razonamiento Lógico-Matemático
+                    </p>
+                </div>
+            </div>
+
+            <!-- Indicador de progreso rápido en el header -->
+            <div id="headerStats" class="hidden items-center gap-3 text-xs sm:text-sm font-semibold">
+                <div class="bg-white/10 px-3 py-1.5 rounded-lg border border-white/20">
+                    Pregunta <span id="headerCurrent" class="text-hawking-yellow">1</span>/20
+                </div>
+                <div class="bg-hawking-red px-3 py-1.5 rounded-lg shadow-inner">
+                    Puntos: <span id="headerScore">0</span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Contenido Principal -->
+    <main class="flex-grow flex items-center justify-center p-4 sm:p-6">
+        <div class="w-full max-w-3xl">
+
+            <!-- Pantalla de Bienvenida -->
+            <section id="welcomeScreen" class="glass-card rounded-3xl shadow-2xl border border-slate-200 overflow-hidden animate-fade-in">
+                <div class="bg-gradient-to-r from-hawking-navy via-hawking-navyDark to-hawking-navy p-6 sm:p-10 text-center text-white relative">
+                    <span class="inline-block bg-hawking-red text-white text-xs font-bold uppercase tracking-widest px-3 py-1 rounded-full mb-4 shadow">
+                        Simulador Oficial de Práctica
+                    </span>
+                    <h2 class="text-2xl sm:text-4xl font-extrabold mb-3">
+                        Desafío de Razones
+                    </h2>
+                    <p class="text-slate-200 max-w-xl mx-auto text-sm sm:text-base">
+                        Pon a prueba tu dominio en razones y proporciones con <strong>20 preguntas tipo examen</strong> de razonamiento lógico-matemático seleccionadas por el <strong>Profe Denny</strong>.
+                    </p>
+                </div>
+
+                <div class="p-6 sm:p-8">
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8 text-center">
+                        <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200">
+                            <div class="text-2xl font-extrabold text-hawking-navy mb-1">20</div>
+                            <div class="text-xs font-semibold text-slate-600 uppercase">Preguntas</div>
+                        </div>
+                        <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200">
+                            <div class="text-2xl font-extrabold text-hawking-red mb-1">Opción Múltiple</div>
+                            <div class="text-xs font-semibold text-slate-600 uppercase">4 Alternativas</div>
+                        </div>
+                        <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200">
+                            <div class="text-2xl font-extrabold text-amber-500 mb-1">Paso a Paso</div>
+                            <div class="text-xs font-semibold text-slate-600 uppercase">Explicación Inmediata</div>
+                        </div>
+                    </div>
+
+                    <div class="mb-6">
+                        <label for="studentName" class="block text-sm font-bold text-hawking-navy mb-2">
+                            Ingresa tu nombre para tu reporte final (opcional):
+                        </label>
+                        <input type="text" id="studentName" placeholder="Ej. Mateo Cevallos"
+                            class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-hawking-navy focus:border-hawking-navy transition text-slate-800 bg-white">
+                    </div>
+
+                    <button onclick="startQuiz()"
+                        class="w-full py-4 rounded-xl bg-hawking-red hover:bg-hawking-redDark text-white font-extrabold text-lg shadow-lg hover:shadow-xl transform active:scale-[0.99] transition flex items-center justify-center gap-2">
+                        Comenzar Examen
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6"/>
+                        </svg>
+                    </button>
+                </div>
+            </section>
+
+            <!-- Pantalla del Cuestionario -->
+            <section id="quizScreen" class="hidden glass-card rounded-3xl shadow-2xl border border-slate-200 overflow-hidden animate-fade-in">
+                <!-- Barra de progreso -->
+                <div class="w-full bg-slate-200 h-2.5">
+                    <div id="progressBar" class="bg-gradient-to-r from-hawking-navy to-hawking-red h-2.5 transition-all duration-300" style="width: 5%"></div>
+                </div>
+
+                <div class="p-6 sm:p-8">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-5">
+                        <span id="questionBadge" class="inline-flex items-center gap-1.5 bg-hawking-navy/10 text-hawking-navy font-bold text-xs sm:text-sm px-3 py-1 rounded-full">
+                            Pregunta 1 de 20
+                        </span>
+                        <span id="categoryBadge" class="text-xs font-semibold text-hawking-red bg-red-50 border border-red-200 px-3 py-1 rounded-full">
+                            Razones y Repartos
+                        </span>
+                    </div>
+
+                    <!-- Enunciado -->
+                    <h3 id="questionText" class="text-lg sm:text-xl font-bold text-slate-900 leading-relaxed mb-6">
+                        Cargando pregunta...
+                    </h3>
+
+                    <!-- Opciones -->
+                    <div id="optionsContainer" class="space-y-3 mb-6">
+                        <!-- Generado por JS -->
+                    </div>
+
+                    <!-- Caja de Explicación del Profe Denny -->
+                    <div id="explanationBox" class="hidden rounded-2xl p-4 sm:p-5 mb-6 border animate-fade-in">
+                        <div class="flex items-start gap-3">
+                            <div id="explanationIcon" class="flex-shrink-0 w-8 h-8 rounded-full flex items-center justify-center font-bold text-white"></div>
+                            <div>
+                                <h4 id="explanationTitle" class="font-extrabold text-sm sm:text-base mb-1"></h4>
+                                <p id="explanationText" class="text-sm text-slate-700 leading-relaxed"></p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Botón Siguiente -->
+                    <div class="flex justify-end">
+                        <button id="nextBtn" onclick="nextQuestion()" disabled
+                            class="px-7 py-3.5 rounded-xl bg-hawking-navy hover:bg-hawking-navyDark disabled:bg-slate-300 disabled:cursor-not-allowed text-white font-bold shadow-md transition flex items-center gap-2">
+                            Siguiente Pregunta
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Pantalla de Resultados -->
+            <section id="resultScreen" class="hidden glass-card rounded-3xl shadow-2xl border border-slate-200 overflow-hidden animate-fade-in">
+                <div class="bg-gradient-to-br from-hawking-navy via-hawking-navyDark to-hawking-red p-8 text-center text-white">
+                    <div class="inline-flex items-center justify-center w-20 h-20 rounded-full bg-white text-hawking-navy font-extrabold text-3xl shadow-xl mb-4" id="resultPercent">
+                        0%
+                    </div>
+                    <h2 class="text-2xl sm:text-3xl font-extrabold mb-1">
+                        ¡Excelente esfuerzo, <span id="displayStudentName">Estudiante</span>!
+                    </h2>
+                    <p class="text-slate-200 text-sm sm:text-base" id="resultFeedback">
+                        Aquí tienes el resumen de tu desempeño con el Profe Denny.
+                    </p>
+                </div>
+
+                <div class="p-6 sm:p-8">
+                    <div class="grid grid-cols-3 gap-3 sm:gap-4 mb-8 text-center">
+                        <div class="p-4 rounded-2xl bg-emerald-50 border border-emerald-200">
+                            <div id="finalCorrect" class="text-2xl sm:text-3xl font-extrabold text-emerald-700">0</div>
+                            <div class="text-xs font-bold text-emerald-800 uppercase mt-1">Aciertos</div>
+                        </div>
+                        <div class="p-4 rounded-2xl bg-red-50 border border-red-200">
+                            <div id="finalWrong" class="text-2xl sm:text-3xl font-extrabold text-red-700">0</div>
+                            <div class="text-xs font-bold text-red-800 uppercase mt-1">Errores</div>
+                        </div>
+                        <div class="p-4 rounded-2xl bg-blue-50 border border-blue-200">
+                            <div id="finalGrade" class="text-2xl sm:text-3xl font-extrabold text-hawking-navy">0/10</div>
+                            <div class="text-xs font-bold text-hawking-navy uppercase mt-1">Nota /10</div>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-col sm:flex-row gap-3">
+                        <button onclick="restartQuiz()"
+                            class="flex-1 py-3.5 rounded-xl bg-hawking-red hover:bg-hawking-redDark text-white font-extrabold shadow-lg transition flex items-center justify-center gap-2">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+                            </svg>
+                            Reintentar Simulador
+                        </button>
+                        <button onclick="copySummary()"
+                            class="flex-1 py-3.5 rounded-xl bg-hawking-navy hover:bg-hawking-navyDark text-white font-extrabold shadow-lg transition flex items-center justify-center gap-2">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"/>
+                            </svg>
+                            Copiar Resultado
+                        </button>
+                    </div>
+                    <p id="copyToast" class="text-center text-sm font-semibold text-emerald-700 mt-3 hidden">
+                        ✅ ¡Resultado copiado al portapapeles para enviar al Profe Denny!
+                    </p>
+                </div>
+            </section>
+
+        </div>
+    </main>
+
+    <!-- Pie de página -->
+    <footer class="w-full py-4 text-center text-xs sm:text-sm text-slate-600 font-medium bg-white/70 border-t border-slate-200 backdrop-blur-sm">
+        © 2026 <strong>Preuniversitario Hawking</strong> • Clase de Razonamiento Lógico-Matemático con el <strong>Profe Denny</strong>
+    </footer>
+
+    <!-- Banco de 20 Preguntas y Lógica -->
+    <script>
+        const questions = [
+            {
+                category: "Razón Básica",
+                question: "En un aula del Preuniversitario Hawking hay 18 mujeres y 12 hombres. ¿Cuál es la razón entre el número de mujeres y el número de hombres?",
+                options: ["2 : 3", "3 : 2", "3 : 5", "5 : 3"],
+                answer: 1,
+                explanation: "Dividimos el número de mujeres para el de hombres: 18/12. Simplificando entre 6 obtenemos 3/2, es decir, 3 : 2."
+            },
+            {
+                category: "Reparto Proporcional",
+                question: "La razón entre las edades de Ana y Luis es 3 : 5. Si la suma de sus edades es 64 años, ¿qué edad tiene Luis?",
+                options: ["24 años", "32 años", "40 años", "48 años"],
+                answer: 2,
+                explanation: "Sumamos las partes de la razón: 3k + 5k = 8k = 64 → k = 8. Como Luis tiene 5k, su edad es 5 × 8 = 40 años."
+            },
+            {
+                category: "Reparto de Dinero",
+                question: "Se reparten $450 entre tres amigos en razón 2 : 3 : 4. ¿Cuánto recibe el amigo que obtiene la mayor parte?",
+                options: ["$100", "$150", "$200", "$250"],
+                answer: 2,
+                explanation: "2k + 3k + 4k = 9k = 450 → k = 50. La mayor parte es 4k = 4 × 50 = $200."
+            },
+            {
+                category: "Razón Inversa / Diferencia",
+                question: "Dos números están en relación de 7 a 4. Si su diferencia es 27, ¿cuál es el número menor?",
+                options: ["27", "36", "45", "63"],
+                answer: 1,
+                explanation: "7k - 4k = 3k = 27 → k = 9. El número menor es 4k = 4 × 9 = 36."
+            },
+            {
+                category: "Razón con Total",
+                question: "En una caja hay canicas rojas y azules en razón 5 : 2. Si en total hay 56 canicas, ¿cuántas son rojas?",
+                options: ["16", "28", "35", "40"],
+                answer: 3,
+                explanation: "5k + 2k = 7k = 56 → k = 8. Las canicas rojas son 5k = 5 × 8 = 40."
+            },
+            {
+                category: "Escalas",
+                question: "Un mapa tiene una escala de 1 : 200 000. Si dos ciudades están separadas por 4 cm en el mapa, ¿cuál es la distancia real en kilómetros?",
+                options: ["4 km", "8 km", "20 km", "80 km"],
+                answer: 1,
+                explanation: "4 cm × 200 000 = 800 000 cm. Como 1 km = 100 000 cm, dividimos 800 000 / 100 000 = 8 km."
+            },
+            {
+                category: "Mezclas",
+                question: "Para preparar una pintura especial se mezcla azul y amarillo en razón 2 : 5. Si se usan 14 litros de pintura amarilla, ¿cuántos litros de azul se necesitan?",
+                options: ["4 litros", "5.6 litros", "6 litros", "7 litros"],
+                answer: 1,
+                explanation: "5k = 14 → k = 2.8. Para la pintura azul necesitamos 2k = 2 × 2.8 = 5.6 litros."
+            },
+            {
+                category: "Razón y Perímetro",
+                question: "Los lados de un rectángulo están en razón 3 : 2. Si su perímetro es 50 cm, ¿cuál es el área del rectángulo?",
+                options: ["120 cm²", "150 cm²", "180 cm²", "200 cm²"],
+                answer: 1,
+                explanation: "Perímetro = 2(3k + 2k) = 10k = 50 → k = 5. Los lados miden 15 cm y 10 cm. Área = 15 × 10 = 150 cm²."
+            },
+            {
+                category: "Razón Parte-Todo",
+                question: "En un curso de 40 estudiantes, 15 aprobaron con excelencia. ¿Cuál es la razón entre los que NO aprobaron con excelencia y el total?",
+                options: ["3 : 8", "5 : 8", "3 : 5", "5 : 3"],
+                answer: 1,
+                explanation: "No aprobaron con excelencia: 40 - 15 = 25. La razón respecto al total es 25/40, que simplificada entre 5 es 5 : 8."
+            },
+            {
+                category: "Razones Encadenadas",
+                question: "Si A : B = 2 : 3 y B : C = 3 : 5, ¿cuál es la razón A : C?",
+                options: ["2 : 5", "3 : 5", "2 : 3", "6 : 15"],
+                answer: 0,
+                explanation: "Como B tiene el mismo valor (3) en ambas razones, directamente podemos relacionar A : C = 2 : 5."
+            },
+            {
+                category: "Razón Geométrica",
+                question: "Dos ángulos complementarios (suman 90°) están en razón 1 : 4. ¿Cuánto mide el ángulo mayor?",
+                options: ["18°", "36°", "54°", "72°"],
+                answer: 3,
+                explanation: "1k + 4k = 5k = 90° → k = 18°. El ángulo mayor es 4k = 4 × 18° = 72°."
+            },
+            {
+                category: "Suplementarios",
+                question: "Dos ángulos suplementarios (suman 180°) están en razón 4 : 5. ¿Cuánto mide el ángulo menor?",
+                options: ["60°", "80°", "90°", "100°"],
+                answer: 1,
+                explanation: "4k + 5k = 9k = 180° → k = 20°. El ángulo menor es 4k = 4 × 20° = 80°."
+            },
+            {
+                category: "Aumento de Cantidades",
+                question: "El dinero de Pedro y Juan está en razón 3 : 4. Si Pedro tiene $27, ¿cuánto dinero tiene Juan?",
+                options: ["$30", "$32", "$36", "$42"],
+                answer: 2,
+                explanation: "3k = 27 → k = 9. Por lo tanto, Juan tiene 4k = 4 × 9 = $36."
+            },
+            {
+                category: "Razón Triángulo",
+                question: "Los ángulos internos de un triángulo están en razón 2 : 3 : 4. ¿Cuánto mide el ángulo intermedio?",
+                options: ["40°", "50°", "60°", "80°"],
+                answer: 2,
+                explanation: "2k + 3k + 4k = 9k = 180° → k = 20°. El ángulo intermedio es 3k = 3 × 20° = 60°."
+            },
+            {
+                category: "Razón de Velocidad",
+                question: "Un auto recorre 180 km en 3 horas. ¿Cuál es su razón de velocidad (km por hora)?",
+                options: ["50 km/h", "60 km/h", "65 km/h", "90 km/h"],
+                answer: 1,
+                explanation: "Dividimos la distancia entre el tiempo: 180 km / 3 h = 60 km/h."
+            },
+            {
+                category: "Simplificación",
+                question: "¿Cuál de las siguientes razones es equivalente a 16 : 24?",
+                options: ["3 : 4", "4 : 5", "2 : 3", "5 : 6"],
+                answer: 2,
+                explanation: "Dividiendo ambos términos entre su máximo común divisor (8): 16÷8 = 2 y 24÷8 = 3. Resulta 2 : 3."
+            },
+            {
+                category: "Razón en Fracciones",
+                question: "La razón entre x y y es 1/2 : 1/3. Expresada en números enteros simples, esta razón es:",
+                options: ["2 : 3", "3 : 2", "1 : 6", "6 : 1"],
+                answer: 1,
+                explanation: "Dividimos (1/2) ÷ (1/3) = (1/2) × (3/1) = 3/2, es decir, 3 : 2."
+            },
+            {
+                category: "Edad Futura",
+                question: "Hoy las edades de dos hermanos están en razón 1 : 2. Si el menor tiene 10 años, ¿cuál será la razón de sus edades dentro de 10 años?",
+                options: ["1 : 2", "2 : 3", "3 : 4", "3 : 5"],
+                answer: 1,
+                explanation: "Hoy tienen 10 y 20 años. Dentro de 10 años tendrán 20 y 30 años. La nueva razón es 20/30 = 2 : 3."
+            },
+            {
+                category: "Mezcla de Café",
+                question: "En una bolsa de 600 g, la razón entre café tipo A y tipo B es 7 : 5. ¿Cuántos gramos más hay del tipo A que del tipo B?",
+                options: ["50 g", "100 g", "150 g", "200 g"],
+                answer: 1,
+                explanation: "7k + 5k = 12k = 600 → k = 50. La diferencia es 7k - 5k = 2k = 2 × 50 = 100 g."
+            },
+            {
+                category: "Razón Compuesta",
+                question: "Si 4 : x = x : 16 (proporción geométrica continua con x > 0), ¿cuál es el valor de x?",
+                options: ["6", "8", "10", "12"],
+                answer: 1,
+                explanation: "Multiplicamos en cruz: x² = 4 × 16 = 64 → x = √64 = 8."
+            }
+        ];
+
+        let currentQuestion = 0;
+        let score = 0;
+        let answered = false;
+
+        function startQuiz() {
+            currentQuestion = 0;
+            score = 0;
+            answered = false;
+            document.getElementById('welcomeScreen').classList.add('hidden');
+            document.getElementById('resultScreen').classList.add('hidden');
+            document.getElementById('quizScreen').classList.remove('hidden');
+            document.getElementById('headerStats').classList.remove('hidden');
+            document.getElementById('headerStats').classList.add('flex');
+            loadQuestion();
+        }
+
+        function loadQuestion() {
+            answered = false;
+            const q = questions[currentQuestion];
+            const total = questions.length;
+
+            // Actualizar encabezados y progreso
+            document.getElementById('headerCurrent').textContent = currentQuestion + 1;
+            document.getElementById('headerScore').textContent = score;
+            document.getElementById('questionBadge').textContent = `Pregunta ${currentQuestion + 1} de ${total}`;
+            document.getElementById('categoryBadge').textContent = q.category;
+            document.getElementById('questionText').textContent = q.question;
+            document.getElementById('progressBar').style.width = `${((currentQuestion + 1) / total) * 100}%`;
+
+            // Ocultar explicación y deshabilitar botón siguiente
+            const expBox = document.getElementById('explanationBox');
+            expBox.classList.add('hidden');
+            const nextBtn = document.getElementById('nextBtn');
+            nextBtn.disabled = true;
+            nextBtn.innerHTML = currentQuestion === total - 1
+                ? `Ver Resultados Finales <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>`
+                : `Siguiente Pregunta <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>`;
+
+            // Renderizar opciones
+            const letters = ['A', 'B', 'C', 'D'];
+            const container = document.getElementById('optionsContainer');
+            container.innerHTML = '';
+
+            q.options.forEach((opt, idx) => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = "option-btn w-full text-left p-4 rounded-2xl border-2 border-slate-200 bg-white hover:border-hawking-navy hover:bg-slate-50 transition flex items-center gap-4 group";
+                btn.onclick = () => selectOption(idx);
+                btn.innerHTML = `
+                    <span class="letter-badge flex-shrink-0 w-9 h-9 rounded-xl bg-slate-100 group-hover:bg-hawking-navy group-hover:text-white text-hawking-navy font-extrabold flex items-center justify-center transition">
+                        ${letters[idx]}
+                    </span>
+                    <span class="font-semibold text-slate-800 text-sm sm:text-base">${opt}</span>
+                `;
+                container.appendChild(btn);
+            });
+        }
+
+        function selectOption(selectedIdx) {
+            if (answered) return;
+            answered = true;
+
+            const q = questions[currentQuestion];
+            const buttons = document.querySelectorAll('.option-btn');
+            const isCorrect = selectedIdx === q.answer;
+
+            if (isCorrect) {
+                score++;
+                document.getElementById('headerScore').textContent = score;
+            }
+
+            buttons.forEach((btn, idx) => {
+                btn.disabled = true;
+                btn.classList.remove('hover:border-hawking-navy', 'hover:bg-slate-50');
+                const badge = btn.querySelector('.letter-badge');
+
+                if (idx === q.answer) {
+                    btn.classList.remove('border-slate-200', 'bg-white');
+                    btn.classList.add('border-emerald-500', 'bg-emerald-50');
+                    badge.classList.remove('bg-slate-100', 'text-hawking-navy');
+                    badge.classList.add('bg-emerald-600', 'text-white');
+                } else if (idx === selectedIdx && !isCorrect) {
+                    btn.classList.remove('border-slate-200', 'bg-white');
+                    btn.classList.add('border-hawking-red', 'bg-red-50');
+                    badge.classList.remove('bg-slate-100', 'text-hawking-navy');
+                    badge.classList.add('bg-hawking-red', 'text-white');
+                } else {
+                    btn.classList.add('opacity-60');
+                }
+            });
+
+            // Mostrar explicación
+            const expBox = document.getElementById('explanationBox');
+            const expIcon = document.getElementById('explanationIcon');
+            const expTitle = document.getElementById('explanationTitle');
+            const expText = document.getElementById('explanationText');
+
+            expBox.classList.remove('hidden', 'bg-emerald-50', 'border-emerald-200', 'bg-red-50', 'border-red-200');
+            if (isCorrect) {
+                expBox.classList.add('bg-emerald-50', 'border-emerald-200');
+                expIcon.className = "flex-shrink-0 w-8 h-8 rounded-full flex items-center justify-center font-bold text-white bg-emerald-600";
+                expIcon.textContent = "✓";
+                expTitle.className = "font-extrabold text-sm sm:text-base mb-1 text-emerald-800";
+                expTitle.textContent = "¡Correcto! Tip del Profe Denny:";
+            } else {
+                expBox.classList.add('bg-red-50', 'border-red-200');
+                expIcon.className = "flex-shrink-0 w-8 h-8 rounded-full flex items-center justify-center font-bold text-white bg-hawking-red";
+                expIcon.textContent = "✕";
+                expTitle.className = "font-extrabold text-sm sm:text-base mb-1 text-hawking-red";
+                expTitle.textContent = "Incorrecto. Revisemos con el Profe Denny:";
+            }
+            expText.textContent = q.explanation;
+
+            document.getElementById('nextBtn').disabled = false;
+        }
+
+        function nextQuestion() {
+            if (currentQuestion < questions.length - 1) {
+                currentQuestion++;
+                loadQuestion();
+            } else {
+                showResults();
+            }
+        }
+
+        function showResults() {
+            document.getElementById('quizScreen').classList.add('hidden');
+            document.getElementById('resultScreen').classList.remove('hidden');
+            document.getElementById('headerStats').classList.add('hidden');
+
+            const name = document.getElementById('studentName').value.trim() || "Estudiante";
+            const total = questions.length;
+            const percent = Math.round((score / total) * 100);
+            const grade = ((score / total) * 10).toFixed(1);
+
+            document.getElementById('displayStudentName').textContent = name;
+            document.getElementById('resultPercent').textContent = `${percent}%`;
+            document.getElementById('finalCorrect').textContent = score;
+            document.getElementById('finalWrong').textContent = total - score;
+            document.getElementById('finalGrade').textContent = `${grade}/10`;
+
+            const feedback = document.getElementById('resultFeedback');
+            if (percent >= 90) {
+                feedback.textContent = "¡Nivel Sobresaliente! Estás listo para destacar en tu examen con Preuniversitario Hawking.";
+            } else if (percent >= 70) {
+                feedback.textContent = "¡Muy buen trabajo! Repasa un par de ejercicios con el Profe Denny para alcanzar la perfección.";
+            } else {
+                feedback.textContent = "¡Buen intento! La práctica hace al maestro. Revisa los tips y vuelve a intentarlo.";
+            }
+        }
+
+        function restartQuiz() {
+            startQuiz();
+        }
+
+        function copySummary() {
+            const name = document.getElementById('studentName').value.trim() || "Estudiante";
+            const grade = ((score / questions.length) * 10).toFixed(1);
+            const text = `Resultado Preuniversitario Hawking (Profe Denny) - Razones:\nEstudiante: ${name}\nAciertos: ${score}/20\nNota: ${grade}/10`;
+
+            const textarea = document.createElement('textarea');
+            textarea.value = text;
+            document.body.appendChild(textarea);
+            textarea.select();
+            document.execCommand('copy');
+            document.body.removeChild(textarea);
+
+            const toast = document.getElementById('copyToast');
+            toast.classList.remove('hidden');
+            setTimeout(() => toast.classList.add('hidden'), 3500);
+        }
+    </script>
+</body>
+</html>
